@@ -3760,14 +3760,19 @@ fn sampleColor(uv: vec2<f32>) -> vec3<f32> {
     return best;
   }
 
-  // fires once per distinct <video> element - a user's manual stop() must not be
-  // undone by the very next tick just because the same element is still around
-  const autoStartedVideos = new WeakSet();
+  // keyed by element + its current source: SPA sites (YouTube, etc) reuse the
+  // same <video> node across navigations, only swapping src - so a plain
+  // per-element flag would auto-start once and never again for that tab. Keying
+  // on src as well lets a genuinely new video retrigger while a user's manual
+  // stop() still isn't undone by the very next tick on the unchanged video.
+  const autoStartedVideos = new WeakMap();
   function maybeAutoStart() {
     if (PRODUCT_BENCH || !settingsSettled || !cfg.autoStart || running || toggling) return;
     const v = biggestVideo();
-    if (!v || autoStartedVideos.has(v)) return;
-    autoStartedVideos.add(v);
+    if (!v) return;
+    const src = v.currentSrc || v.src || '';
+    if (autoStartedVideos.get(v) === src) return;
+    autoStartedVideos.set(v, src);
     toggleFC();
   }
 
