@@ -239,6 +239,7 @@
 
   function renderAll({ write = false } = {}) {
     if (write) writeForm(draftSettings);
+    $('autoStart').checked = !!storageSnapshot.autoStart;
     renderProfileSelect();
     renderStatus();
   }
@@ -479,6 +480,9 @@
       externalChangeNotice = false;
       lastMessage = '';
       renderStatus();
+    });
+    $('autoStart').addEventListener('change', () => {
+      chrome.storage.local.set({ autoStart: $('autoStart').checked }).catch(() => {});
     });
     $('profileSelect').addEventListener('change', event => selectProfile(event.target.value));
     $('newProfile').addEventListener('click', () => openProfileDialog('new'));

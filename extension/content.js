@@ -38,7 +38,8 @@
   const MODELS = { v6: 'rt_tfact2', v7s: 'rt_v7s' };
   const FPS_LIMIT_STEPS = Profiles.FPS_LIMIT_PRESETS;
   const cfg = { factor: 'auto', targetFps: 120, fpsLimit: null, anime: true, debug: false, res: 480, hoverReveal: true, compare: false,
-    fg: true, sr: false, hdr: false, sharpness: 0, showFps: true, showWatermark: true, showWarnings: true, guard: true, model: 'v7s' };
+    fg: true, sr: false, hdr: false, sharpness: 0, showFps: true, showWatermark: true, showWarnings: true, guard: true, model: 'v7s',
+    autoStart: false };
   function sanitizeCfg() {
     const legacyTarget = cfg.factor === 'fps60' ? 60 : cfg.factor === 'fps120' ? 120 : null;
     cfg.factor = Cadence.sanitizeOutputRate(cfg.factor);
@@ -52,6 +53,7 @@
     cfg.fg = !!cfg.fg; cfg.sr = !!cfg.sr; cfg.hdr = !!cfg.hdr;
     cfg.showFps = !!cfg.showFps; cfg.showWatermark = cfg.showWatermark !== false;
     cfg.showWarnings = cfg.showWarnings !== false; cfg.guard = !!cfg.guard;
+    cfg.autoStart = !!cfg.autoStart;
   }
   let settleSettingsReady = () => {};
   let settingsSettled = !!PRODUCT_BENCH;
@@ -2521,6 +2523,7 @@ fn sampleColor(uv: vec2<f32>) -> vec3<f32> {
         if (inFeed()) reattach();
       }
     }
+    maybeAutoStart();
     if (!controlsRoot) return;
     if (panelOpen) {
       revealUntil = performance.now() + 2000;
@@ -3755,6 +3758,17 @@ fn sampleColor(uv: vec2<f32>) -> vec3<f32> {
       if (s > score) { score = s; best = v; }
     }
     return best;
+  }
+
+  // fires once per distinct <video> element - a user's manual stop() must not be
+  // undone by the very next tick just because the same element is still around
+  const autoStartedVideos = new WeakSet();
+  function maybeAutoStart() {
+    if (PRODUCT_BENCH || !settingsSettled || !cfg.autoStart || running || toggling) return;
+    const v = biggestVideo();
+    if (!v || autoStartedVideos.has(v)) return;
+    autoStartedVideos.add(v);
+    toggleFC();
   }
 
   // live system/status readout in the settings panel: adapter, f16, fps, cost,

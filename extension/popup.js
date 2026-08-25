@@ -1,5 +1,5 @@
-// Framegen toolbar popup: READ-ONLY status/metadata for the active tab.
-// All controls live in the in-player UI by design.
+// Framegen toolbar popup: status/metadata for the active tab, plus a handful of
+// quick-access settings. Most controls still live in the in-player UI by design.
 const $ = (id) => document.getElementById(id);
 
 let tabId = null;
@@ -54,9 +54,20 @@ $('fullSettings').onclick = async () => {
   } catch { /* leave the popup open if Chrome rejects the options request */ }
 };
 
+$('autoStart').addEventListener('change', () => {
+  chrome.storage.local.set({ autoStart: $('autoStart').checked }).catch(() => {});
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && 'autoStart' in changes) {
+    $('autoStart').checked = !!changes.autoStart.newValue;
+  }
+});
+
 (async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   tabId = tab ? tab.id : null;
+  const { autoStart } = await chrome.storage.local.get({ autoStart: false });
+  $('autoStart').checked = autoStart;
   const first = await askStatus();
   render(first);
   if (first && first.integrated) showTab(true); // dual-GPU case: open the fix guide
